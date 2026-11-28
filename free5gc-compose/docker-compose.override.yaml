@@ -1,0 +1,5 @@
+# Override: the UPF v4.3.0 image only supports gtp5g < 0.10.3, but kernel 7.0
+# needs gtp5g 0.10.3 (patched). The newer UPF image supports it.
+services:
+  free5gc-upf:
+    image: free5gc/upf:latest

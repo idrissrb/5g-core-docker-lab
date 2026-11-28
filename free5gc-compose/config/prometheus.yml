@@ -1,0 +1,33 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # free5GC network functions (metrics enabled in config/*cfg.yaml)
+  - job_name: "free5gc"
+    static_configs:
+      - targets:
+          - "amf.free5gc.org:9091"
+          - "ausf.free5gc.org:9091"
+          - "chf.free5gc.org:9091"
+          - "nrf.free5gc.org:9091"
+          - "nssf.free5gc.org:9091"
+          - "pcf.free5gc.org:9091"
+          - "smf.free5gc.org:9091"
+          - "udm.free5gc.org:9091"
+          - "udr.free5gc.org:9091"
+    relabel_configs:
+      # label nf="amf", "smf", ... from the target address
+      - source_labels: [__address__]
+        regex: "([a-z0-9]+)\\..*"
+        target_label: nf
+        replacement: "$1"
+
+  # CPU / RAM / network of every container (incl. UPF, MongoDB, UERANSIM)
+  - job_name: "containers"
+    static_configs:
+      - targets: ["container-exporter:9200"]

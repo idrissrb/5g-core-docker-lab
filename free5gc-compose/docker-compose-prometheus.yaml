@@ -1,0 +1,65 @@
+name: free5gc-monitoring
+
+# Monitoring stack: Prometheus (metrics), container-exporter (container CPU/RAM/net), Grafana (dashboards)
+# Start:  docker compose -f docker-compose-prometheus.yaml up -d
+services:
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:latest
+    command: --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      privnet:
+        ipv4_address: 10.100.200.50
+        aliases:
+          - prometheus
+
+  container-exporter:
+    container_name: container-exporter
+    image: python:3.12-alpine
+    command: python -u /exporter.py
+    pid: host
+    volumes:
+      - ./monitoring/container-exporter/exporter.py:/exporter.py:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /sys/fs/cgroup:/host/sys/fs/cgroup:ro
+      - /proc:/host/proc:ro
+    networks:
+      privnet:
+        ipv4_address: 10.100.200.52
+        aliases:
+          - container-exporter
+
+  grafana:
+    container_name: grafana
+    image: grafana/grafana:latest
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/5gc.json
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    networks:
+      privnet:
+        ipv4_address: 10.100.200.51
+        aliases:
+          - grafana
+
+networks:
+  privnet:
+    external: true
+    name: free5gc-compose_privnet
+
+volumes:
+  prometheus_data:
+  grafana_data:
